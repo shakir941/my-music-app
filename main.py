@@ -25,21 +25,38 @@ def get_sw():
     return FileResponse("sw.js", media_type="application/javascript")
 @app.get("/search")
 def search_music(query: str):
-    q = urllib.parse.quote(query)
-    host = "api" + "." + "deezer" + "." + "com"
-    url = f"https://{host}/search?q={q}&limit=10"
+    q = urllib.parse.quote(query + " official audio")
+    host = "pipedapi" + "." + "kavin" + "." + "rocks"
+    url = f"https://{host}/search?q={q}&filter=music_songs"
     ctx = ssl._create_unverified_context()
     try:
         req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
         with urllib.request.urlopen(req, context=ctx, timeout=8) as res:
             data = json.loads(res.read().decode("utf-8"))
         results = []
-        for item in data.get("data", []):
-            if item.get("preview"):
+        for item in data.get("items", [])[:10]:
+            vid = item.get("url", "").replace("/watch?v=", "")
+            if vid:
                 results.append({
-                    "title": f"{item['artist']['name']} — {item['title']}",
-                    "url": item.get("preview")
+                    "title": f"{item.get('uploaderName', '')} — {item.get('title', '')}",
+                    "id": vid
                 })
         return {"tracks": results}
     except Exception as e:
         return {"tracks": [], "error": str(e)}
+
+@app.get("/stream/{vid}")
+def get_stream(vid: str):
+    host = "pipedapi" + "." + "kavin" + "." + "rocks"
+    url = f"https://{host}/streams/{vid}"
+    ctx = ssl._create_unverified_context()
+    try:
+        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+        with urllib.request.urlopen(req, context=ctx, timeout=8) as res:
+            data = json.loads(res.read().decode("utf-8"))
+        streams = data.get("audioStreams", [])
+        if streams:
+            return {"url": streams[0].get("url")}
+        return {"error": "Поток не найден"}
+    except Exception as e:
+        return {"error": str(e)}
