@@ -1,3 +1,41 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Моя Музыка</title>
+<link rel="manifest" href="/manifest.json">
+<style>
+body { background: #141414; color: #fff; font-family: sans-serif; margin: 0; padding: 20px 20px 90px; }
+.wrap { max-width: 600px; margin: 0 auto; }
+.tabs { display: flex; gap: 10px; margin-bottom: 15px; }
+.tab { flex: 1; padding: 10px; border-radius: 10px; border: none; background: #222; color: #aaa; font-weight: bold; cursor: pointer; }
+.tab.active { background: #2688eb; color: #fff; }
+.box { display: flex; gap: 10px; margin-bottom: 15px; }
+input { flex: 1; padding: 12px; border-radius: 10px; border: none; background: #222; color: #fff; font-size: 16px; }
+.btn-find { padding: 12px 20px; border-radius: 10px; border: none; background: #2688eb; color: #fff; font-weight: bold; cursor: pointer; }
+.item { display: flex; justify-content: space-between; align-items: center; background: #1e1e1e; padding: 12px; border-radius: 10px; margin-bottom: 8px; }
+.item:hover { background: #2a2a2a; }
+.track-name { flex: 1; cursor: pointer; padding-right: 10px; }
+.fav-btn { background: none; border: none; font-size: 20px; cursor: pointer; }
+.player { position: fixed; bottom: 0; left: 0; right: 0; background: #1e1e1e; padding: 10px; text-align: center; border-top: 1px solid #333; }
+audio { width: 100%; max-width: 600px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>Моя Музыка</h1>
+<div class="tabs">
+<button class="tab active" id="t-search" onclick="showTab('search')">🔍 Поиск</button>
+<button class="tab" id="t-fav" onclick="showTab('fav')">❤️ Моя музыка</button>
+</div>
+<div class="box" id="search-box">
+<input type="text" id="q" placeholder="Введите песню или артиста...">
+<button class="btn-find" onclick="go()">Найти</button>
+</div>
+<div id="list"></div>
+</div>
+<div class="player"><audio id="audio" controls></audio></div>
 <script>
 let favs = JSON.parse(localStorage.getItem('my_tracks_v3') || '[]');
 let currentMode = 'search';
