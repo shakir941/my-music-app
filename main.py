@@ -1,9 +1,6 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, FileResponse
-import urllib.request
-import urllib.parse
-import json
-import ssl
+import yt_dlp
 
 app = FastAPI()
 
@@ -25,38 +22,24 @@ def get_sw():
     return FileResponse("sw.js", media_type="application/javascript")
 @app.get("/search")
 def search_music(query: str):
-    q = urllib.parse.quote(query + " official audio")
-    host = "pipedapi" + "." + "kavin" + "." + "rocks"
-    url = f"https://{host}/search?q={q}&filter=music_songs"
-    ctx = ssl._create_unverified_context()
+    opts = {'quiet': True, 'extract_flat': True, 'default_search': 'ytsearch8'}
     try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, context=ctx, timeout=8) as res:
-            data = json.loads(res.read().decode("utf-8"))
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(query + " audio", download=False)
         results = []
-        for item in data.get("items", [])[:10]:
-            vid = item.get("url", "").replace("/watch?v=", "")
-            if vid:
-                results.append({
-                    "title": f"{item.get('uploaderName', '')} — {item.get('title', '')}",
-                    "id": vid
-                })
-        return {"tracks": results}
+        for entry in info.get('entries', []):
+            if entry.get('id'):
+                results.append({'title': entry.get('title'), 'id': entry.get('id')})
+        return {'tracks': results}
     except Exception as e:
-        return {"tracks": [], "error": str(e)}
+        return {'tracks': [], 'error': str(e)}
 
 @app.get("/stream/{vid}")
 def get_stream(vid: str):
-    host = "pipedapi" + "." + "kavin" + "." + "rocks"
-    url = f"https://{host}/streams/{vid}"
-    ctx = ssl._create_unverified_context()
+    opts = {'quiet': True, 'format': 'bestaudio[ext=m4a]/bestaudio'}
     try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, context=ctx, timeout=8) as res:
-            data = json.loads(res.read().decode("utf-8"))
-        streams = data.get("audioStreams", [])
-        if streams:
-            return {"url": streams[0].get("url")}
-        return {"error": "Поток не найден"}
+        with yt_dlp.YoutubeDL(opts) as ydl:
+            info = ydl.extract_info(f"https://youtube.com{vid}", download=False)
+        return {'url': info.get('url')}
     except Exception as e:
-        return {"error": str(e)}
+        return {'error': str(e)}
