@@ -3,6 +3,7 @@ from fastapi.responses import HTMLResponse, FileResponse
 from ytmusicapi import YTMusic
 import urllib.request
 import urllib.parse
+import json
 import re
 import ssl
 
@@ -43,15 +44,15 @@ def search_music(query: str):
 @app.get("/mp3")
 def get_mp3(q: str):
     query = urllib.parse.quote(q)
-    host = "rus" + "." + "hitmotop" + "." + "com"
-    url = f"https://{host}/search?q={query}"
     ctx = ssl._create_unverified_context()
+    headers = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"}
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        url = f"https://mp3party.net{query}"
+        req = urllib.request.Request(url, headers=headers)
         html = urllib.request.urlopen(req, context=ctx, timeout=8).read().decode("utf-8", errors="ignore")
-        links = re.findall(r'https://[^"\']+\.mp3', html)
+        links = re.findall(r'https://dl\.mp3party\.net/online/[^"\']+\.mp3', html)
         if links:
             return {"url": links[0]}
-        return {"error": "MP3 не найден"}
+        return {"error": "MP3 не найден в каталоге"}
     except Exception as e:
         return {"error": str(e)}
