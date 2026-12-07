@@ -1,8 +1,6 @@
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, FileResponse
 from ytmusicapi import YTMusic
-import yt_dlp
-import urllib.request
 
 app = FastAPI()
 ytm = YTMusic()
@@ -37,25 +35,3 @@ def search_music(query: str):
         return {"tracks": results}
     except Exception as e:
         return {"tracks": [], "error": str(e)}
-
-@app.get("/stream/{vid}")
-def get_stream(vid: str):
-    return {"url": f"/play/{vid}"}
-
-@app.get("/play/{vid}")
-def play_audio(vid: str):
-    opts = {
-        "quiet": True,
-        "format": "bestaudio[ext=m4a]/bestaudio",
-        "extractor_args": {"youtube": {"player_client": ["android", "web"]}}
-    }
-    try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-                        info = ydl.extract_info("https://youtube.com" + vid, download=False)
-
-            stream_url = info.get("url")
-        req = urllib.request.Request(stream_url, headers={"User-Agent": "Mozilla/5.0"})
-        res = urllib.request.urlopen(req, timeout=15)
-        return StreamingResponse(res, media_type="audio/mp4")
-    except Exception as e:
-        return {"error": str(e)}
