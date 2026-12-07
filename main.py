@@ -1,11 +1,11 @@
 from fastapi import FastAPI
-from fastapi.responses import HTMLResponse, FileResponse
+from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
+from ytmusicapi import YTMusic
+import yt_dlp
 import urllib.request
-import urllib.parse
-import json
-import ssl
 
 app = FastAPI()
+ytm = YTMusic()
 
 @app.get("/", response_class=HTMLResponse)
 def read_root():
@@ -25,28 +25,37 @@ def get_sw():
     return FileResponse("sw.js", media_type="application/javascript")
 @app.get("/search")
 def search_music(query: str):
-    q = urllib.parse.quote(query)
-    host = "discoveryprovider" + "." + "audius" + "." + "co"
-    url = f"https://{host}/v1/tracks/search?query={q}&app_name=my_music_app"
-    ctx = ssl._create_unverified_context()
     try:
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, context=ctx, timeout=8) as res:
-            data = json.loads(res.read().decode("utf-8"))
+        items = ytm.search(query, filter="songs", limit=15)
         results = []
-        for item in data.get("data", [])[:12]:
-            tid = item.get("id")
-            user = item.get("user", {}).get("name", "")
-            if tid:
-                results.append({
-                    "title": f"{user} — {item.get('title', '')}",
-                    "id": tid
-                })
+        for item in items:
+            vid = item.get("videoId")
+            artists = ", ".join([a["name"] for a in item.get("artists", [])])
+            title = item.get("title", "")
+            if vid:
+                results.append({"title": f"{artists} — {title}", "id": vid})
         return {"tracks": results}
     except Exception as e:
         return {"tracks": [], "error": str(e)}
 
-@app.get("/stream/{tid}")
-def get_stream(tid: str):
-    host = "discoveryprovider" + "." + "audius" + "." + "co"
-    return {"url": f"https://{host}/v1/tracks/{tid}/stream?app_name=my_music_app"}
+@app.get("/stream/{vid}")
+def get_stream(vid: str):
+    return {"url": f"/play/{vid}"}
+
+@app.get("/play/{vid}")
+def play_audio(vid: str):
+    opts = {
+        "quiet": True,
+        "format": "bestaudio[ext=m4a]/bestaudio",
+        "extractor_args": {"youtube": {"player_client": ["android", "web"]}}
+    }
+    try:
+        with yt_dlp.YoutubeDL(opts) as ydl:
+                        info = ydl.extract_info("https://youtube.com" + vid, download=False)
+
+            stream_url = info.get("url")
+        req = urllib.request.Request(stream_url, headers={"User-Agent": "Mozilla/5.0"})
+        res = urllib.request.urlopen(req, timeout=15)
+        return StreamingResponse(res, media_type="audio/mp4")
+    except Exception as e:
+        return {"error": str(e)}
