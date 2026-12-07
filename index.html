@@ -19,7 +19,7 @@ input { flex: 1; padding: 12px; border-radius: 10px; border: none; background: #
 .track-name { flex: 1; cursor: pointer; padding-right: 10px; }
 .fav-btn { background: none; border: none; font-size: 20px; cursor: pointer; }
 .player { position: fixed; bottom: 0; left: 0; right: 0; background: #1e1e1e; padding: 8px; text-align: center; border-top: 1px solid #333; display: none; }
-iframe { width: 100%; max-width: 600px; height: 90px; border: none; border-radius: 8px; }
+iframe { width: 100%; max-width: 600px; height: 95px; border: none; border-radius: 8px; }
 </style>
 </head>
 <body>
@@ -35,7 +35,7 @@ iframe { width: 100%; max-width: 600px; height: 90px; border: none; border-radiu
 </div>
 <div id="list"></div>
 </div>
-<div class="player" id="pbox"><iframe id="yt" src="" allow="autoplay"></iframe></div>
+<div class="player" id="pbox"><iframe id="yt" src="" allow="autoplay; fullscreen"></iframe></div>
 <script>
 let favs = JSON.parse(localStorage.getItem('my_tracks_v3') || '[]');
 let currentMode = 'search';
@@ -57,6 +57,26 @@ function toggleFav(track) {
   if (currentMode === 'fav') renderList(favs);
 }
 
+async function playTrack(t, el) {
+  el.textContent = '⏳ Включаем...';
+  document.getElementById('pbox').style.display = 'block';
+  const rHost = "rutube" + "." + "ru";
+  const yHost = "www" + "." + "youtube" + "." + "com";
+  try {
+    const q = encodeURIComponent(t.title + ' аудио');
+    const res = await fetch("https://" + rHost + "/api/search/video/?query=" + q + "&limit=1");
+    const data = await res.json();
+    const vid = data.results && data.results[0] && data.results[0].id;
+    if (vid) {
+      document.getElementById('yt').src = "https://" + rHost + "/play/embed/" + vid;
+      el.textContent = '🎵 ' + t.title;
+      return;
+    }
+  } catch (e) {}
+  document.getElementById('yt').src = "https://" + yHost + "/embed/" + t.id + "?autoplay=1";
+  el.textContent = '🎵 ' + t.title;
+}
+
 function renderList(tracks) {
   const list = document.getElementById('list');
   list.innerHTML = tracks.length ? '' : '<p style="color:#888;">Список пуст</p>';
@@ -67,11 +87,7 @@ function renderList(tracks) {
     const name = document.createElement('div');
     name.className = 'track-name';
     name.textContent = '🎵 ' + t.title;
-    name.onclick = () => {
-      document.getElementById('pbox').style.display = 'block';
-      const host = "www" + "." + "youtube" + "." + "com";
-      document.getElementById('yt').src = "https://" + host + "/embed/" + t.id + "?autoplay=1";
-    };
+    name.onclick = () => playTrack(t, name);
     const btn = document.createElement('button');
     btn.className = 'fav-btn';
     btn.textContent = isFav ? '❤️' : '🤍';
@@ -94,4 +110,3 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script>
 </body>
 </html>
-
