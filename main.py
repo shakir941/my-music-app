@@ -1,6 +1,10 @@
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, FileResponse
 from ytmusicapi import YTMusic
+import urllib.request
+import urllib.parse
+import re
+import ssl
 
 app = FastAPI()
 ytm = YTMusic()
@@ -35,3 +39,19 @@ def search_music(query: str):
         return {"tracks": results}
     except Exception as e:
         return {"tracks": [], "error": str(e)}
+
+@app.get("/mp3")
+def get_mp3(q: str):
+    query = urllib.parse.quote(q)
+    host = "rus" + "." + "hitmotop" + "." + "com"
+    url = f"https://{host}/search?q={query}"
+    ctx = ssl._create_unverified_context()
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64)"})
+        html = urllib.request.urlopen(req, context=ctx, timeout=8).read().decode("utf-8", errors="ignore")
+        links = re.findall(r'https://[^"\']+\.mp3', html)
+        if links:
+            return {"url": links[0]}
+        return {"error": "MP3 не найден"}
+    except Exception as e:
+        return {"error": str(e)}
