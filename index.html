@@ -6,7 +6,7 @@
 <title>Моя Музыка</title>
 <link rel="manifest" href="/manifest.json">
 <style>
-body { background: #141414; color: #fff; font-family: sans-serif; margin: 0; padding: 20px 20px 140px; }
+body { background: #141414; color: #fff; font-family: sans-serif; margin: 0; padding: 20px 20px 100px; }
 .wrap { max-width: 600px; margin: 0 auto; }
 .tabs { display: flex; gap: 10px; margin-bottom: 15px; }
 .tab { flex: 1; padding: 10px; border-radius: 10px; border: none; background: #222; color: #aaa; font-weight: bold; cursor: pointer; }
@@ -18,8 +18,8 @@ input { flex: 1; padding: 12px; border-radius: 10px; border: none; background: #
 .item:hover { background: #2a2a2a; }
 .track-name { flex: 1; cursor: pointer; padding-right: 10px; }
 .fav-btn { background: none; border: none; font-size: 20px; cursor: pointer; }
-.player { position: fixed; bottom: 0; left: 0; right: 0; background: #1e1e1e; padding: 8px; text-align: center; border-top: 1px solid #333; display: none; }
-iframe { width: 100%; max-width: 600px; height: 95px; border: none; border-radius: 8px; }
+.player { position: fixed; bottom: 0; left: 0; right: 0; background: #1e1e1e; padding: 10px; text-align: center; border-top: 1px solid #333; }
+audio { width: 100%; max-width: 600px; }
 </style>
 </head>
 <body>
@@ -35,7 +35,7 @@ iframe { width: 100%; max-width: 600px; height: 95px; border: none; border-radiu
 </div>
 <div id="list"></div>
 </div>
-<div class="player" id="pbox"><iframe id="yt" src="" allow="autoplay; fullscreen"></iframe></div>
+<div class="player"><audio id="audio" controls></audio></div>
 <script>
 let favs = JSON.parse(localStorage.getItem('my_tracks_v3') || '[]');
 let currentMode = 'search';
@@ -58,23 +58,21 @@ function toggleFav(track) {
 }
 
 async function playTrack(t, el) {
-  el.textContent = '⏳ Включаем...';
-  document.getElementById('pbox').style.display = 'block';
-  const rHost = "rutube" + "." + "ru";
-  const yHost = "www" + "." + "youtube" + "." + "com";
+  el.textContent = '⏳ Загружаем MP3...';
   try {
-    const q = encodeURIComponent(t.title + ' аудио');
-    const res = await fetch("https://" + rHost + "/api/search/video/?query=" + q + "&limit=1");
+    const res = await fetch('/mp3?q=' + encodeURIComponent(t.title));
     const data = await res.json();
-    const vid = data.results && data.results[0] && data.results[0].id;
-    if (vid) {
-      document.getElementById('yt').src = "https://" + rHost + "/play/embed/" + vid;
-      el.textContent = '🎵 ' + t.title;
-      return;
+    el.textContent = '🎵 ' + t.title;
+    if (data.url) {
+      const a = document.getElementById('audio');
+      a.src = data.url;
+      a.play();
+    } else {
+      alert('Трек не найден: ' + (data.error || ''));
     }
-  } catch (e) {}
-  document.getElementById('yt').src = "https://" + yHost + "/embed/" + t.id + "?autoplay=1";
-  el.textContent = '🎵 ' + t.title;
+  } catch (e) {
+    el.textContent = '🎵 ' + t.title;
+  }
 }
 
 function renderList(tracks) {
@@ -106,7 +104,6 @@ async function go() {
   if (data.error) document.getElementById('list').innerHTML = 'Ошибка: ' + data.error;
   else renderList(data.tracks || []);
 }
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js');
 </script>
 </body>
 </html>
